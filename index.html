@@ -447,8 +447,12 @@ body.m .bnav{padding-left:calc(4px + env(safe-area-inset-left));padding-right:ca
       <dt>コマ出力の形式</dt><dd>CCFOLIA（ココフォリア）／CriticalStage のキャラクター貼り付け形式<br><span class="src">各サービス名は各権利者の商標または登録商標です。</span></dd>
       <dt>フォント</dt><dd>Noto Sans JP、Shippori Mincho B1（Google Fonts／SIL Open Font License 1.1）</dd>
       <dt>ツールの制作</dt><dd>山吹</dd>
-      <dt>ツールのバージョン</dt><dd>バージョン1.26（2026年11月26日）</dd>
+      <dt>ツールのバージョン</dt><dd>バージョン1.27（2026年12月4日）</dd>
       <dt>変更履歴</dt><dd>
+        <b>バージョン1.27</b>（2026年12月4日）
+        <ul>
+          <li>ゴーストのクラススキル「彷徨」に、痕跡の名前の入力欄を追加しました。入力すると、効果文の「＜任意のテキスト＞の痕跡」の＜任意のテキスト＞の部分が入力した名前に置き換わります（入力画面・画像とも。空欄なら従来どおり）。</li>
+        </ul>
         <b>バージョン1.26</b>（2026年11月26日）
         <ul>
           <li>PvEで「改造宝具」が取得できなかった不具合を直しました。サーヴァントの宝具として取得できます。</li>
@@ -609,7 +613,7 @@ body.m .bnav{padding-left:calc(4px + env(safe-area-inset-left));padding-right:ca
   <div class="card" id="ab-env"><h2>動作環境</h2>
     <ul>
       <li>PC・スマートフォンの最新のブラウザ（Chrome／Edge／Safari／Firefox）。画面幅が狭いと自動でスマホ版の画面になります（メニューの「表示」で切り替え可）。</li>
-      <li>ツールのバージョン：バージョン1.26（保存・JSONのデータ形式は version 3）</li>
+      <li>ツールのバージョン：バージョン1.27（保存・JSONのデータ形式は version 3）</li>
     </ul>
   </div>
 </section>
@@ -979,7 +983,7 @@ function blankServant(){
           stats:blankStats(),explore:{body:1,per:1,cul:1},exploreMod:{body:0,per:0,cul:0},keywords:["","","","",""],
           hpCur:"",fpCur:"",heroMod:0,hpMod:0,fpMod:0,
           trait:"最優",classSkills:["対魔力","―","―"],skills:[blankSkill(),blankSkill()],nps:[blankNP()],
-          jinchiN:1, purgeTrait:"―"};   /* PvE：陣地作成の使用回数、ルーラー「粛清」で指定する強化属性 */
+          jinchiN:1, purgeTrait:"―", wanderTrace:""};   /* PvE：陣地作成の使用回数、ルーラー「粛清」で指定する強化属性／ゴースト「彷徨」の痕跡の名前 */
 }
 function blankSub(){
   return {enabled:false,kana:"",name:"",job:"",wish:"",gender:"―",attr:"―",appearance:"",alignment:"―",style:"ストロング",
@@ -1072,6 +1076,7 @@ function normalize(raw){
   if(s.meta.mode !== "pve") s.meta.mode = "normal";
   s.servant.jinchiN = Math.min(5, Math.max(1, Math.round(num(s.servant.jinchiN)) || 1));
   if(!TRAITS.includes(s.servant.purgeTrait)) s.servant.purgeTrait = "―";
+  if(typeof s.servant.wanderTrace !== "string") s.servant.wanderTrace = "";
   /* 廃止したメモ欄（画像に出ない入力）は旧データからも取り除く */
   delete s.master.notes; delete s.servant.notes;
   /* 能力値（旧データの「規格外れ」フラグ over は廃止のため捨てる） */
@@ -1206,7 +1211,13 @@ function jinchiInfo(s){
   const why = sozo ? `【魔力】${mag}－減少${red}（使用回数${n}－2、クラス特性「創造」、下限0）` : `【魔力】${mag}－使用回数${n}`;
   return {mag, n, red, sozo, fp: mag - red, why};
 }
+/* ゴースト「彷徨」：特殊アイテム「＜任意のテキスト＞の痕跡」の〈任意のテキスト〉を入力した名前に置き換える */
 function csEffect(name, s = state){
+  const fx = csEffectBase(name, s);
+  const t = name === "彷徨" ? String(s.servant.wanderTrace || "").trim() : "";
+  return t ? fx.replace(/＜任意のテキスト＞/g, t) : fx;
+}
+function csEffectBase(name, s = state){
   const base = (CS_BY[name] || {}).effect || "";
   if(!isPve(s) || !base) return base;
   if(PVE_CS[name]) return PVE_CS[name];
@@ -1831,6 +1842,7 @@ function renderServant(){
   <div class="card"><h2>クラススキル <span class="hint">最低1つ・最大3つ／${v.cls}で習得できるものだけを表示</span></h2>
     <div class="reqbox">必須クラススキル：<b>${C_("s.req")}</b><span class="reqstate" data-c="s.reqState"></span></div>
     ${[0,1,2].map(i => `<div class="slot"><div class="slot-h"><span class="no">#${i+1}</span>${fld("", `servant.classSkills.${i}`, {type:"select",options:csOptions(v, i)})}<span class="chipc">必要英雄点 ${C_(`s.cs.${i}.cost`)}</span></div>${FX(`s.cs.${i}.fx`)}</div>`).join("")}
+    ${v.classSkills.includes("彷徨") ? `<div class="grid">${fld("彷徨の痕跡の名前（＜任意のテキスト＞の部分）","servant.wanderTrace",{w:"w2", ph:"例：青い鬼火（空欄なら＜任意のテキスト＞のまま）"})}<p class="note" style="grid-column:1/-1;margin:0">入力すると、彷徨の効果文の「＜任意のテキスト＞の痕跡」の＜任意のテキスト＞の部分が入力した名前に置き換わります（画像にも反映）。</p></div>` : ""}
     ${isPve() && v.classSkills.includes("陣地作成") ? `<div class="grid pve-box">${fld("陣地作成の使用回数（シナリオ中・上限5回）","servant.jinchiN",{type:"select",options:[1,2,3,4,5],n:true,w:"w2"})}<div class="f w2"><span>付与する追加FP（自動計算）</span><div class="calc">${C_("s.jinchi")}</div></div><p class="note" style="grid-column:1/-1;margin:0">使用回数は霊地で回復します。${v.trait === "創造" ? "クラス特性「創造」により、使用回数による減少を-2しています（下限0）。" : ""}</p></div>` : ""}
     <p class="note">必要英雄点は参照シートのクラス別適正表の点数（0〜3点）が自動で入ります。必須クラススキルも表の点数がかかり、0点とは限りません（例：キャスターの陣地作成は1点）。狂化は Lv×3 の英雄点を得ます。${isPve() ? "PvEでは騎乗・単独行動・陣地作成・狂化の効果がPvE用の記載になります。" : ""}</p>
   </div>
