@@ -2,9 +2,9 @@
    ・ページ本体は「ネット優先」：つながるときは常に最新版を開き、つながらないときは前回の版を開く
    ・アイコン等は「保存分優先」、フォントは「保存分を使いつつ裏で更新」
    ・入力したシートの保存（ブラウザ内の保存領域）には関与しない */
-const VERSION = "ed2f8af306b6";
-const CACHE = "seihai-charasheet-" + VERSION;
-const FONT_CACHE = "seihai-charasheet-fonts";
+const VERSION = "5a3bc9ff35fe";
+const CACHE = "seihai-multi-" + VERSION;
+const FONT_CACHE = "seihai-multi-fonts";
 const SHELL = ["./", "./index.html", "./manifest.webmanifest", "./icons/icon-180.png", "./icons/icon-192.png", "./icons/icon-512.png"];
 
 self.addEventListener("install", e => {
@@ -13,7 +13,7 @@ self.addEventListener("install", e => {
 
 self.addEventListener("activate", e => {
   e.waitUntil(caches.keys()
-    .then(keys => Promise.all(keys.filter(k => k.startsWith("seihai-charasheet-") && k !== CACHE && k !== FONT_CACHE).map(k => caches.delete(k))))
+    .then(keys => Promise.all(keys.filter(k => k.startsWith("seihai-multi-") && k !== CACHE && k !== FONT_CACHE).map(k => caches.delete(k))))
     .then(() => self.clients.claim()));
 });
 
